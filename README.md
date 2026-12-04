@@ -50,7 +50,7 @@ npx specway validate openapi.yaml
 ## Quick start with Specway
 
 ```bash
-npx specway login                       # paste a key from Settings > Team > CLI keys
+npx specway login                       # signs in through the browser
 npx specway check openapi.yaml          # what would change, breaking changes marked
 npx specway push openapi.yaml           # publish: docs, changelog entry, Slack/Discord alert
 ```
@@ -179,7 +179,9 @@ $ specway diff v1.yaml v2.yaml
 
 ### `specway login`, `logout`, `whoami`
 
-`login` asks for a workspace API key (create one in Specway under Settings, then Team, then CLI keys), checks it and saves it to `~/.specway/config.json` (mode 600). `whoami` lists the workspace, its docs URL and its APIs with their slugs.
+`login` signs in through the browser, like `gh auth login`: it shows a code, opens Specway, and once you approve it there (workspace owners and admins), saves a new workspace key to `~/.specway/config.json` (mode 600). `--no-browser` prints the link instead of opening it; `--paste` or `--key <key>` saves a key you already have.
+
+On GitHub Actions the CLI tells Specway which repository and commit published, so the API page in Specway shows it. `whoami` lists the workspace, its docs URL and its APIs with their slugs.
 
 Key resolution order: `--key` > `SPECWAY_TOKEN` > `SPECWAY_API_KEY` > `~/.specway/config.json`.
 

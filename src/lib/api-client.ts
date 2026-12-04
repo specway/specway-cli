@@ -24,6 +24,36 @@ export class ApiError extends Error {
 export const NO_KEY =
   'No API key. Run `specway login`, or set SPECWAY_TOKEN. Create a key in Specway under Settings, then Team, then CLI keys.';
 
+/** On GitHub Actions, say which repo and commit published, for the API page. */
+export function ciHeaders(): Record<string, string> {
+  const env = process.env;
+  if (env.GITHUB_ACTIONS !== 'true') return {};
+  return {
+    'X-Specway-Source': 'github-action',
+    ...(env.GITHUB_REPOSITORY ? { 'X-Specway-Repo': env.GITHUB_REPOSITORY } : {}),
+    ...(env.GITHUB_SHA ? { 'X-Specway-Commit': env.GITHUB_SHA } : {}),
+  };
+}
+
+/** Unauthenticated JSON POST, for browser sign-in. */
+export async function postOpen(
+  path: string,
+  body: unknown
+): Promise<{ status: number; data: Record<string, unknown> }> {
+  let res: Response;
+  try {
+    res = await fetch(`${apiBase()}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'specway-cli' },
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    throw new ApiError(`Could not reach ${apiBase()}: ${err instanceof Error ? err.message : err}`, 0);
+  }
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  return { status: res.status, data };
+}
+
 export async function call<T>(
   path: string,
   opts: { key?: string; body?: unknown } = {}
@@ -38,6 +68,7 @@ export async function call<T>(
         Authorization: `Bearer ${key}`,
         'Content-Type': 'application/json',
         'User-Agent': 'specway-cli',
+        ...ciHeaders(),
       },
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     });
