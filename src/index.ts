@@ -11,7 +11,7 @@ const program = new Command();
 program
   .name('specway')
   .description('Publish OpenAPI specs to Specway, check them for breaking changes, and validate, preview and diff them locally')
-  .version('1.0.0');
+  .version('1.1.0');
 
 registerValidateCommand(program);
 registerInitCommand(program);

@@ -216,7 +216,18 @@ specway push openapi.yaml --api pets
 |------|-------------|
 | `--api <slug>` | Which API, when the workspace has more than one |
 | `--refuse-breaking` | Publish nothing and exit `2` if the spec has a breaking change |
+| `--guides <folder>` | Publish a folder of Markdown/MDX as the API's guides |
+| `--changelog <path>` | Publish a `CHANGELOG.md`, or a folder with one file per post, as changelog posts |
+| `--dry-run` | With `--guides` or `--changelog`: show what would change, publish nothing |
 | `--json` | Machine-readable output |
+
+The spec is optional, so a repo can publish only its guides:
+
+```bash
+specway push --guides docs --changelog CHANGELOG.md --api pets
+```
+
+A top-level file is a section; a subfolder is a section and its files are pages (`index.md` or `README.md` is the section's own page). Titles come from frontmatter `title` or the first `#` heading, order from `order`, `sidebar_position` or a `01-` prefix. MDX imports are dropped, `<Note>`/`<Tip>`/`<Warning>`/`<Info>` become callouts, raw HTML is removed. Each push replaces the previous push's sections and goes live at once; sections written in the Specway editor are kept, and pushed pages are read-only there. In a Keep a Changelog file each `## [version] - date` is a post, and Unreleased is skipped.
 
 ---
 

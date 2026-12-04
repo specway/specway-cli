@@ -88,3 +88,17 @@ export type PushResult = {
   docs_url: string;
   changelog_url: string;
 };
+
+export type ContentResult = {
+  api: { slug: string; name: string };
+  docs_url: string;
+  dry_run?: boolean;
+  guides?: {
+    sections: { title: string; slug: string; from: string; pages: { title: string; slug: string; from: string }[] }[];
+    pages: number;
+    added: string[];
+    updated: string[];
+    removed: string[];
+  };
+  changelog?: { added: string[]; updated: string[]; removed: string[]; total: number; url: string };
+};

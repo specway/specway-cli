@@ -40,6 +40,7 @@ Each file exports a `register*Command(program)` function that defines flags and 
 | `preview-server.ts` | Local HTTP server with chokidar file watching and SSE hot-reload |
 | `api-client.ts` | Client for `specway.com/api/cli` (whoami, check, push); `SPECWAY_API_URL` overrides the base |
 | `changes.ts` | Prints `check` results for a terminal and as Markdown for PR comments |
+| `content-files.ts` | Reads a guides folder / changelog for `push --guides --changelog` (server: apps/specway `lib/cli/guides.ts`, `lib/cli/changelog.ts`, `/api/cli/guides`) |
 | `init.ts` | Scaffold starter OpenAPI spec |
 
 ### Tests (`test/`)
