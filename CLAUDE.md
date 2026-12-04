@@ -20,7 +20,7 @@ npm run lint         # TypeScript type-check (tsc --noEmit)
 
 ### CLI Entry (`src/index.ts`)
 
-Commander program registers five subcommands: `validate`, `init`, `preview`, `diff`, `publish`.
+Commander program registers `validate`, `init`, `preview`, `diff` (local, no account) and `login`, `logout`, `whoami`, `check`, `push` (alias `publish`), which call specway.com/api/cli with a workspace key. Server side lives in apps/specway: `app/api/cli/*`, `lib/cli/*`.
 
 ### Commands (`src/commands/`)
 
@@ -38,7 +38,8 @@ Each file exports a `register*Command(program)` function that defines flags and 
 | `output.ts` | Formatted terminal output (chalk) |
 | `config.ts` | Config chain: `--key` flag > `SPECWAY_API_KEY` env > `~/.specway/config.json` |
 | `preview-server.ts` | Local HTTP server with chokidar file watching and SSE hot-reload |
-| `api-client.ts` | Publish endpoint client (`specway.com/api/cli`) |
+| `api-client.ts` | Client for `specway.com/api/cli` (whoami, check, push); `SPECWAY_API_URL` overrides the base |
+| `changes.ts` | Prints `check` results for a terminal and as Markdown for PR comments |
 | `init.ts` | Scaffold starter OpenAPI spec |
 
 ### Tests (`test/`)
@@ -50,12 +51,14 @@ Vitest tests for `validate` and `diff`. No test directory under `src/`.
 - **Discriminated unions for auth**: `ParsedAuth.type` is `'apiKey' | 'bearer' | 'oauth2' | 'none'`, each with a typed `config` shape.
 - **Spec loader**: Accepts both file paths and URLs, auto-detects JSON vs YAML.
 - **Diff engine**: Compares actions by `METHOD /path` key. Breaking = removed endpoint, added required param, type change, added required body field, removed response field.
-- **Config chain**: API key resolves `flag > env > file` via `resolveApiKey()`.
+- **Config chain**: API key resolves `--key > SPECWAY_TOKEN > SPECWAY_API_KEY > ~/.specway/config.json` via `resolveApiKey()`.
+- **Exit codes**: `check --fail-on-breaking` and `push --refuse-breaking` exit 2 on a breaking change, 1 on other errors.
 - **ESM-only**: Package is `"type": "module"`, tsup outputs ESM with `#!/usr/bin/env node` banner.
 - **Exit codes**: `validate` and `diff` use exit code 1 for errors/breaking changes (CI-friendly).
 
 ## Environment Variables
 
 ```bash
-SPECWAY_API_KEY=     # API key for publish command (optional, can use --key flag or ~/.specway/config.json)
+SPECWAY_TOKEN=       # workspace key (spw_...), from Settings > Team > CLI keys; SPECWAY_API_KEY also works
+SPECWAY_API_URL=     # defaults to https://specway.com/api/cli; http://localhost:3002/api/cli for dev
 ```

@@ -4,18 +4,20 @@ import { registerInitCommand } from './commands/init.js';
 import { registerPreviewCommand } from './commands/preview.js';
 import { registerDiffCommand } from './commands/diff.js';
 import { registerPublishCommand } from './commands/publish.js';
+import { registerAccountCommands } from './commands/account.js';
 
 const program = new Command();
 
 program
   .name('specway')
-  .description('OpenAPI toolkit — validate, preview, diff, and publish API specs')
-  .version('0.1.0');
+  .description('Publish OpenAPI specs to Specway, check them for breaking changes, and validate, preview and diff them locally')
+  .version('1.0.0');
 
 registerValidateCommand(program);
 registerInitCommand(program);
 registerPreviewCommand(program);
 registerDiffCommand(program);
 registerPublishCommand(program);
+registerAccountCommands(program);
 
 program.parse();
