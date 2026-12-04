@@ -2,7 +2,7 @@ import { resolveApiKey } from './config.js';
 
 /**
  * Client for specway.com/api/cli. Every call takes a workspace API key
- * (Settings, then Team, then CLI keys in Specway).
+ * (Settings, then CLI keys in Specway).
  */
 
 const DEFAULT_API_URL = 'https://specway.com/api/cli';
@@ -22,7 +22,7 @@ export class ApiError extends Error {
 }
 
 export const NO_KEY =
-  'No API key. Run `specway login`, or set SPECWAY_TOKEN. Create a key in Specway under Settings, then Team, then CLI keys.';
+  'No API key. Run `specway login`, or set SPECWAY_TOKEN. Create a key in Specway under Settings, then CLI keys.';
 
 /** On GitHub Actions, say which repo and commit published, for the API page. */
 export function ciHeaders(): Record<string, string> {
