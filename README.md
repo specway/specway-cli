@@ -295,3 +295,14 @@ Use `--json` on any command for machine-readable output.
 ## License
 
 [MIT](LICENSE)
+
+## Releasing
+
+Bump the version, merge, then push a matching tag:
+
+```bash
+npm version patch          # or minor / major; commits and tags vX.Y.Z
+git push --follow-tags
+```
+
+The tag runs `.github/workflows/publish.yml`, which tests and publishes to npm through trusted publishing (no npm token).
