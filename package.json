@@ -4,7 +4,7 @@
   "description": "Publish OpenAPI specs to Specway docs, check pull requests for breaking changes, and validate, preview and diff specs locally",
   "type": "module",
   "bin": {
-    "specway": "./dist/index.js"
+    "specway": "dist/index.js"
   },
   "main": "./dist/index.js",
   "files": [
@@ -32,7 +32,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/specway/specway-cli"
+    "url": "git+https://github.com/specway/specway-cli.git"
   },
   "dependencies": {
     "@apidevtools/swagger-parser": "^10.1.0",
