@@ -50,7 +50,7 @@ npx specway validate openapi.yaml
 ## Quick start with Specway
 
 ```bash
-npx specway login                       # paste a key from Settings > Team > CLI keys
+npx specway login                       # signs in through the browser
 npx specway check openapi.yaml          # what would change, breaking changes marked
 npx specway push openapi.yaml           # publish: docs, changelog entry, Slack/Discord alert
 ```
@@ -179,7 +179,9 @@ $ specway diff v1.yaml v2.yaml
 
 ### `specway login`, `logout`, `whoami`
 
-`login` asks for a workspace API key (create one in Specway under Settings, then Team, then CLI keys), checks it and saves it to `~/.specway/config.json` (mode 600). `whoami` lists the workspace, its docs URL and its APIs with their slugs.
+`login` signs in through the browser, like `gh auth login`: it shows a code, opens Specway, and once you approve it there (workspace owners and admins), saves a new workspace key to `~/.specway/config.json` (mode 600). `--no-browser` prints the link instead of opening it; `--paste` or `--key <key>` saves a key you already have.
+
+On GitHub Actions the CLI tells Specway which repository and commit published, so the API page in Specway shows it. `whoami` lists the workspace, its docs URL and its APIs with their slugs.
 
 Key resolution order: `--key` > `SPECWAY_TOKEN` > `SPECWAY_API_KEY` > `~/.specway/config.json`.
 
@@ -216,7 +218,18 @@ specway push openapi.yaml --api pets
 |------|-------------|
 | `--api <slug>` | Which API, when the workspace has more than one |
 | `--refuse-breaking` | Publish nothing and exit `2` if the spec has a breaking change |
+| `--guides <folder>` | Publish a folder of Markdown/MDX as the API's guides |
+| `--changelog <path>` | Publish a `CHANGELOG.md`, or a folder with one file per post, as changelog posts |
+| `--dry-run` | With `--guides` or `--changelog`: show what would change, publish nothing |
 | `--json` | Machine-readable output |
+
+The spec is optional, so a repo can publish only its guides:
+
+```bash
+specway push --guides docs --changelog CHANGELOG.md --api pets
+```
+
+A top-level file is a section; a subfolder is a section and its files are pages (`index.md` or `README.md` is the section's own page). Titles come from frontmatter `title` or the first `#` heading, order from `order`, `sidebar_position` or a `01-` prefix. MDX imports are dropped, `<Note>`/`<Tip>`/`<Warning>`/`<Info>` become callouts, raw HTML is removed. Each push replaces the previous push's sections and goes live at once; sections written in the Specway editor are kept, and pushed pages are read-only there. In a Keep a Changelog file each `## [version] - date` is a post, and Unreleased is skipped.
 
 ---
 

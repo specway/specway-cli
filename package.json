@@ -1,6 +1,6 @@
 {
   "name": "specway",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Publish OpenAPI specs to Specway docs, check pull requests for breaking changes, and validate, preview and diff specs locally",
   "type": "module",
   "bin": {

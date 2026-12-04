@@ -1,7 +1,9 @@
+import { spawn } from 'node:child_process';
+import { hostname } from 'node:os';
 import { createInterface } from 'node:readline/promises';
 import chalk from 'chalk';
 import type { Command } from 'commander';
-import { ApiError, apiBase, call, type Whoami } from '../lib/api-client.js';
+import { ApiError, apiBase, call, postOpen, type Whoami } from '../lib/api-client.js';
 import { CONFIG_PATH, clearConfig, setConfig } from '../lib/config.js';
 import { printError, printSuccess } from '../lib/output.js';
 
@@ -14,6 +16,41 @@ async function ask(question: string): Promise<string> {
   }
 }
 
+function openBrowser(url: string): void {
+  const cmd =
+    process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
+  const args = process.platform === 'win32' ? ['/c', 'start', '""', url] : [url];
+  try {
+    spawn(cmd, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+  } catch {
+    // no browser here; the URL is printed
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Browser sign-in, like `gh auth login`: show a code, approve it in Specway, get a key. */
+async function browserLogin(noBrowser: boolean): Promise<string> {
+  const start = await postOpen('/login/start', { client_name: hostname() });
+  if (start.status !== 200) fail(String(start.data.error ?? `HTTP ${start.status}`));
+  const { device_code, user_code, verification_url } = start.data as Record<string, string>;
+  const interval = Number(start.data.interval ?? 2) * 1000;
+  const deadline = Date.now() + Number(start.data.expires_in ?? 600) * 1000;
+  console.log();
+  console.log(`  Your code: ${chalk.bold(user_code)}`);
+  console.log(`  ${noBrowser ? 'Open' : 'Opening'} ${chalk.cyan(verification_url)}`);
+  console.log(chalk.dim('  Waiting for you to sign in...'));
+  if (!noBrowser) openBrowser(verification_url);
+  while (Date.now() < deadline) {
+    await sleep(interval);
+    const poll = await postOpen('/login/poll', { device_code });
+    if (poll.status === 202) continue;
+    if (poll.status === 200 && typeof poll.data.key === 'string') return poll.data.key;
+    fail(String(poll.data.error ?? `HTTP ${poll.status}`));
+  }
+  fail('Sign-in timed out. Run specway login again.');
+}
+
 function fail(err: unknown): never {
   printError(err instanceof ApiError || err instanceof Error ? err.message : String(err));
   process.exit(1);
@@ -22,16 +59,20 @@ function fail(err: unknown): never {
 export function registerAccountCommands(program: Command): void {
   program
     .command('login')
-    .description('Save a workspace API key to ~/.specway/config.json')
-    .option('--key <key>', 'API key (otherwise you are asked for it)')
-    .action(async (opts: { key?: string }) => {
-      const origin = apiBase().replace(/\/api\/cli$/, '');
-      if (!opts.key) {
+    .description('Sign in through the browser and save a workspace key to ~/.specway/config.json')
+    .option('--key <key>', 'Save this API key instead of signing in through the browser')
+    .option('--paste', 'Paste a key instead of signing in through the browser')
+    .option('--no-browser', 'Print the sign-in link instead of opening it')
+    .action(async (opts: { key?: string; paste?: boolean; browser: boolean }) => {
+      let key = opts.key;
+      if (!key && opts.paste) {
+        const origin = apiBase().replace(/\/api\/cli$/, '');
         console.log();
         console.log(`  Create a key at ${chalk.cyan(`${origin}/app/settings/team#cli`)}`);
         console.log();
+        key = await ask('  Paste the key: ');
       }
-      const key = opts.key ?? (await ask('  Paste the key: '));
+      if (!key) key = await browserLogin(!opts.browser);
       if (!key.startsWith('spw_')) fail('That is not a Specway key (they start with spw_).');
       try {
         const me = await call<Whoami>('/whoami', { key });
