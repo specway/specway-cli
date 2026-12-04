@@ -15,7 +15,7 @@
 
 ---
 
-Validate specs. Preview docs locally with hot-reload. Catch breaking changes before they ship. Publish hosted docs in one command.
+Publish your OpenAPI spec to hosted [Specway](https://specway.com) docs from your terminal or CI, and see the breaking changes in a pull request before it merges. Validate, preview and diff specs locally too, no account needed.
 
 ```
 $ specway validate petstore.yaml
@@ -46,6 +46,25 @@ npx specway validate openapi.yaml
 ```
 
 **Requirements:** Node.js 18+
+
+## Quick start with Specway
+
+```bash
+npx specway login                       # paste a key from Settings > Team > CLI keys
+npx specway check openapi.yaml          # what would change, breaking changes marked
+npx specway push openapi.yaml           # publish: docs, changelog entry, Slack/Discord alert
+```
+
+```
+$ specway check openapi.yaml
+
+  Pets API  1 breaking · 0 added · 1 changed · 0 removed
+
+  ! GET    /pets
+      Breaking: New required query param status
+      Breaking: Removed response field next
+      Added response field total
+```
 
 ## Commands
 
@@ -105,13 +124,13 @@ specway preview openapi.yaml --no-open    # Don't open browser
 | `-p, --port <port>` | Port number (default: `8080`) |
 | `--no-open` | Skip auto-opening browser |
 
-Edit your spec file and the preview updates instantly via SSE — no manual refresh needed.
+Edit your spec file and the preview updates instantly over SSE, with no manual refresh.
 
 ---
 
 ### `specway diff`
 
-Compare two specs and detect breaking vs. non-breaking changes. Built for CI — exits with code 1 when breaking changes are found.
+Compare two specs and detect breaking vs. non-breaking changes. Built for CI: it exits with code 1 when breaking changes are found.
 
 ```bash
 specway diff v1.yaml v2.yaml
@@ -158,22 +177,46 @@ $ specway diff v1.yaml v2.yaml
 
 ---
 
-### `specway publish`
+### `specway login`, `logout`, `whoami`
 
-Publish your API docs to [Specway](https://specway.com) for hosted documentation.
+`login` asks for a workspace API key (create one in Specway under Settings, then Team, then CLI keys), checks it and saves it to `~/.specway/config.json` (mode 600). `whoami` lists the workspace, its docs URL and its APIs with their slugs.
+
+Key resolution order: `--key` > `SPECWAY_TOKEN` > `SPECWAY_API_KEY` > `~/.specway/config.json`.
+
+---
+
+### `specway check`
+
+Compares a spec with what your Specway docs show now and lists every change, marking the ones that break existing clients: removed endpoints, parameters or fields, new required inputs, changed types, response fields that may go missing, narrower request enums. Changes nothing.
 
 ```bash
-specway publish openapi.yaml --key sk_live_xxx
-
-# Or use environment variable
-SPECWAY_API_KEY=sk_live_xxx specway publish openapi.yaml
+specway check openapi.yaml --api pets --fail-on-breaking
 ```
-
-API key resolution order: `--key` flag > `SPECWAY_API_KEY` env > `~/.specway/config.json`
 
 | Flag | Description |
 |------|-------------|
-| `--key <key>` | Specway API key |
+| `--api <slug>` | Which API, when the workspace has more than one |
+| `--fail-on-breaking` | Exit `2` when there is a breaking change |
+| `--markdown <file>` | Also write the result as Markdown, for a PR comment |
+| `--json` | Machine-readable output |
+
+In GitHub Actions the Markdown is also added to the job summary.
+
+---
+
+### `specway push` (alias `publish`)
+
+Publishes a spec to your docs, the same as uploading a new version in the app: endpoints are added, changed and removed, a changelog entry is written, and Slack or Discord is told. The API then follows pushes rather than a URL, so its daily URL sync is turned off.
+
+```bash
+specway push openapi.yaml --api pets
+```
+
+| Flag | Description |
+|------|-------------|
+| `--api <slug>` | Which API, when the workspace has more than one |
+| `--refuse-breaking` | Publish nothing and exit `2` if the spec has a breaking change |
+| `--json` | Machine-readable output |
 
 ---
 
@@ -181,27 +224,39 @@ API key resolution order: `--key` flag > `SPECWAY_API_KEY` env > `~/.specway/con
 
 ### GitHub Actions
 
+Add the key as a repository secret named `SPECWAY_TOKEN`. Check pull requests, publish on merge:
+
 ```yaml
-name: API Spec Check
-on: [pull_request]
+name: API docs
+on:
+  pull_request:
+    paths: [openapi.yaml]
+  push:
+    branches: [main]
+    paths: [openapi.yaml]
 
 jobs:
-  validate:
+  docs:
     runs-on: ubuntu-latest
+    env:
+      SPECWAY_TOKEN: ${{ secrets.SPECWAY_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
+      - run: npx specway validate openapi.yaml
+      - if: github.event_name == 'pull_request'
+        run: npx specway check openapi.yaml --fail-on-breaking
+      - if: github.event_name == 'push'
+        run: npx specway push openapi.yaml
+```
 
-      - name: Validate spec
-        run: npx specway validate openapi.yaml --strict
+Without an account, `specway diff` compares two files locally:
 
-      - name: Check for breaking changes
-        run: |
-          git fetch origin main
-          git show origin/main:openapi.yaml > /tmp/old-spec.yaml
-          npx specway diff /tmp/old-spec.yaml openapi.yaml
+```bash
+git show origin/main:openapi.yaml > /tmp/old-spec.yaml
+npx specway diff /tmp/old-spec.yaml openapi.yaml
 ```
 
 ### Other CI systems
@@ -210,6 +265,7 @@ specway uses exit codes for CI integration:
 
 - **validate:** exits `1` on validation errors (or warnings in `--strict` mode)
 - **diff:** exits `1` when breaking changes are detected
+- **check** (`--fail-on-breaking`) and **push** (`--refuse-breaking`): exit `2` on a breaking change, `1` on any other error
 
 Use `--json` on any command for machine-readable output.
 
